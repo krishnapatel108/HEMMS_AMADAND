@@ -354,7 +354,7 @@ function startSheetsRetryProcessor() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  30-DAY DUPLICATE CHECK — Query Sheet or Local Cache
+//  60-DAY DUPLICATE CHECK — Query Sheet or Local Cache
 // ═══════════════════════════════════════════════════════════════
 
 async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
@@ -362,9 +362,15 @@ async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
     return { ok: true, blocked: false };
   }
 
-  // 1. Try local cache first if network is offline
+  // 1. Check local cache first — if already submitted within 60 days, block immediately
+  const localRes = checkMachineStatusLocal(equipType, machine, doorNo);
+  if (localRes && localRes.blocked) {
+    return localRes;
+  }
+
+  // 2. If offline, return local result
   if (!navigator.onLine) {
-    return checkMachineStatusLocal(equipType, machine, doorNo);
+    return localRes;
   }
 
   if (!APPS_SCRIPT_URL) {
@@ -372,7 +378,7 @@ async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
   }
 
   if (!APPS_SCRIPT_URL) {
-    return checkMachineStatusLocal(equipType, machine, doorNo);
+    return localRes;
   }
 
   try {
@@ -388,12 +394,13 @@ async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
     // If Apps Script returns blocked, save to local cache too
     if (data && data.blocked) {
       saveMachineStatusLocal(equipType, machine, doorNo);
+      return data;
     }
 
-    return data;
+    return localRes.blocked ? localRes : data;
   } catch (err) {
     console.warn('checkMachineStatusFromSheet fallback to local:', err.message);
-    return checkMachineStatusLocal(equipType, machine, doorNo);
+    return localRes;
   }
 }
 

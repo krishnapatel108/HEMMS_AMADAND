@@ -377,31 +377,58 @@ async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
     await loadSheetsConfig();
   }
 
-  if (!APPS_SCRIPT_URL) {
-    return localRes;
-  }
+  if (APPS_SCRIPT_URL) {
+    try {
+      const url = APPS_SCRIPT_URL + '?action=check' +
+        '&equipType=' + encodeURIComponent(equipType || 'Dumper') +
+        '&machine=' + encodeURIComponent(machine || '') +
+        '&doorNo=' + encodeURIComponent(doorNo || '');
 
-  try {
-    const url = APPS_SCRIPT_URL + '?action=check' +
-      '&equipType=' + encodeURIComponent(equipType || 'Dumper') +
-      '&machine=' + encodeURIComponent(machine || '') +
-      '&doorNo=' + encodeURIComponent(doorNo || '');
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
 
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-
-    // If Apps Script returns blocked, save to local cache too
-    if (data && data.blocked) {
-      saveMachineStatusLocal(equipType, machine, doorNo);
-      return data;
+      // If Apps Script returns blocked, save to local cache too
+      if (data && data.blocked) {
+        saveMachineStatusLocal(equipType, machine, doorNo);
+        return data;
+      }
+    } catch (err) {
+      console.warn('checkMachineStatusFromSheet Apps Script fallback:', err.message);
     }
-
-    return localRes.blocked ? localRes : data;
-  } catch (err) {
-    console.warn('checkMachineStatusFromSheet fallback to local:', err.message);
-    return localRes;
   }
+
+  // 3. Fallback: Check Supabase reports table for recent submission within 60 days
+  if (typeof SB !== 'undefined' && SB) {
+    try {
+      const { data: rows, error } = await SB
+        .from('reports')
+        .select('created_at')
+        .eq('machine', machine)
+        .eq('tipper_no', String(doorNo))
+        .is('archived_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (!error && rows && rows.length > 0 && rows[0].created_at) {
+        const lastTime = new Date(rows[0].created_at).getTime();
+        if (!isNaN(lastTime)) {
+          const diffDays = Math.floor((Date.now() - lastTime) / 86400000);
+          if (diffDays < 60) {
+            const daysLeft = 60 - diffDays;
+            const lastDate = new Date(lastTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            const nextDate = new Date(lastTime + (60 * 86400000)).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            saveMachineStatusLocal(equipType, machine, doorNo);
+            return { ok: true, blocked: true, diffDays, daysLeft, lastDate, nextDate };
+          }
+        }
+      }
+    } catch (sbErr) {
+      console.warn('checkMachineStatusFromSheet Supabase fallback:', sbErr.message);
+    }
+  }
+
+  return localRes;
 }
 
 function checkMachineStatusLocal(equipType, machine, doorNo) {

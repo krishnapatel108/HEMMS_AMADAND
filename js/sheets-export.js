@@ -401,11 +401,13 @@ async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
   // 3. Fallback: Check Supabase reports table for recent submission within 60 days
   if (typeof SB !== 'undefined' && SB) {
     try {
+      const cleanMach = String(machine).trim();
+      const cleanDoor = String(doorNo).trim();
       const { data: rows, error } = await SB
         .from('reports')
         .select('created_at')
-        .eq('machine', machine)
-        .eq('tipper_no', String(doorNo))
+        .ilike('machine', cleanMach)
+        .ilike('tipper_no', cleanDoor)
         .is('archived_at', null)
         .order('created_at', { ascending: false })
         .limit(1);

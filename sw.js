@@ -3,7 +3,7 @@
 //  PWA caching, offline support, background sync for reports
 // ═══════════════════════════════════════════════════════════════
 
-const CACHE_NAME = 'hemm-v36';
+const CACHE_NAME = 'hemm-v37';
 
 const STATIC_ASSETS = [
   '/',
@@ -82,6 +82,11 @@ self.addEventListener('fetch', (event) => {
 
   // Skip non-GET requests (POST/PUT/DELETE go to network)
   if (event.request.method !== 'GET') return;
+
+  // Never cache Google Apps Script check requests (must always hit live sheet)
+  if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com')) {
+    return;
+  }
 
   // ── Network-first for API calls ────────────────────────────
   if (url.hostname.includes(API_HOST)) {

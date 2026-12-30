@@ -216,12 +216,30 @@ function updateProgress(screenId) {
    MACHINE SELECTION (STEP 1)
    ═══════════════════════════════════════════════════════════════ */
 
+function getMachineListForEquip(type) {
+  if (type === 'Excavator') return typeof MACHINES_EXCAVATOR !== 'undefined' ? MACHINES_EXCAVATOR : MACHINES;
+  if (type === 'Dozer')     return typeof MACHINES_DOZER !== 'undefined' ? MACHINES_DOZER : MACHINES;
+  return MACHINES;
+}
+
+function getFeatureListForEquip(type) {
+  if (type === 'Excavator') return typeof DGMS_EXCAVATOR !== 'undefined' ? DGMS_EXCAVATOR : DGMS;
+  if (type === 'Dozer')     return typeof DGMS_DOZER !== 'undefined' ? DGMS_DOZER : DGMS;
+  return DGMS;
+}
+
+function getEquipEmoji(type) {
+  if (type === 'Excavator') return '🏗️';
+  if (type === 'Dozer')     return '🚜';
+  return '🚛';
+}
+
 function buildMachineList() {
   const list = $('mach-list');
   if (!list) return;
 
   // Choose machine list based on equipment type
-  const machineList = equipType === 'Excavator' ? MACHINES_EXCAVATOR : MACHINES;
+  const machineList = getMachineListForEquip(equipType);
 
   list.innerHTML = '';
   machineList.forEach(m => {
@@ -256,11 +274,37 @@ function selMach(btn) {
 
   // Update pill on numpad screen
   const pill = $('t-pill');
-  const machineList = equipType === 'Excavator' ? MACHINES_EXCAVATOR : MACHINES;
+  const machineList = getMachineListForEquip(equipType);
   const machData = machineList.find(m => m.id === machine);
   if (pill && machData) {
     pill.textContent = machData.emoji + ' ' + machine;
   }
+
+  // Toggle alphanumeric input for Dozer vs numeric keypad for Dumper/Excavator
+  const numpad = $('numpad-grid');
+  const dozerWrap = $('dozer-num-wrap');
+  const isDozer = equipType === 'Dozer';
+  if (numpad) numpad.classList.toggle('hidden', isDozer);
+  if (dozerWrap) dozerWrap.classList.toggle('hidden', !isDozer);
+}
+
+function onDozerNumInput() {
+  const inp = $('dozer-num-inp');
+  if (!inp) return;
+  const cleaned = inp.value.toUpperCase().replace(/[^A-Z0-9.-]/g, '').slice(0, 15);
+  if (inp.value !== cleaned) inp.value = cleaned;
+  tipperNo = cleaned;
+
+  const disp = $('t-disp');
+  if (disp) {
+    disp.textContent = tipperNo || '—';
+    disp.classList.toggle('has', tipperNo.length > 0);
+  }
+
+  const nxt = $('btn-num-nxt');
+  if (nxt) nxt.disabled = tipperNo.length === 0;
+
+  updateProbPill();
 }
 
 
@@ -302,9 +346,9 @@ async function renderMachineVerificationScreen() {
   const cardContainer = $('status-card-container');
   const navRow = $('status-nav-row');
 
-  const machineList = equipType === 'Excavator' ? MACHINES_EXCAVATOR : MACHINES;
+  const machineList = getMachineListForEquip(equipType);
   const machData = machineList.find(m => m.id === machine);
-  const emoji = machData ? machData.emoji : (equipType === 'Excavator' ? '🏗️' : '🚛');
+  const emoji = machData ? machData.emoji : getEquipEmoji(equipType);
   const label = emoji + ' ' + machine + ' #' + (tipperNo || '—');
 
   if (pill) pill.textContent = label;
@@ -384,9 +428,9 @@ async function renderMachineVerificationScreen() {
 function updateProbPill() {
   const pill = $('prob-pill');
   if (!pill) return;
-  const machineList = equipType === 'Excavator' ? MACHINES_EXCAVATOR : MACHINES;
+  const machineList = getMachineListForEquip(equipType);
   const machData = machineList.find(m => m.id === machine);
-  const emoji = machData ? machData.emoji : (equipType === 'Excavator' ? '🏗️' : '🚛');
+  const emoji = machData ? machData.emoji : getEquipEmoji(equipType);
   pill.textContent = emoji + ' ' + machine + ' #' + (tipperNo || '—');
 }
 
@@ -400,7 +444,7 @@ function buildFeatureGrid() {
   if (!grid) return;
 
   // Choose feature list based on equipment type
-  const featureList = equipType === 'Excavator' ? DGMS_EXCAVATOR : DGMS;
+  const featureList = getFeatureListForEquip(equipType);
 
   grid.innerHTML = '';
   featureList.forEach((feat, idx) => {
@@ -471,7 +515,7 @@ function chkP() {
    ═══════════════════════════════════════════════════════════════ */
 
 function showInfo(idx) {
-  const featureList = equipType === 'Excavator' ? DGMS_EXCAVATOR : DGMS;
+  const featureList = getFeatureListForEquip(equipType);
   const feat = featureList[idx];
   if (!feat) return;
 
@@ -564,10 +608,10 @@ function toggleMic() {
    ═══════════════════════════════════════════════════════════════ */
 
 function buildConfirm() {
-  const machineList = equipType === 'Excavator' ? MACHINES_EXCAVATOR : MACHINES;
-  const featureList = equipType === 'Excavator' ? DGMS_EXCAVATOR : DGMS;
+  const machineList = getMachineListForEquip(equipType);
+  const featureList = getFeatureListForEquip(equipType);
   const machData = machineList.find(m => m.id === machine);
-  const emoji = machData ? machData.emoji : (equipType === 'Excavator' ? '🏗️' : '🚛');
+  const emoji = machData ? machData.emoji : getEquipEmoji(equipType);
 
   // ID
   const confId = $('conf-id');
@@ -662,6 +706,13 @@ function selectEquipType(type) {
   // Update numpad display
   const disp = $('t-disp');
   if (disp) { disp.textContent = '—'; disp.classList.remove('has'); }
+  const dozerInp = $('dozer-num-inp');
+  if (dozerInp) dozerInp.value = '';
+  const numpad = $('numpad-grid');
+  const dozerWrap = $('dozer-num-wrap');
+  const isDozer = equipType === 'Dozer';
+  if (numpad) numpad.classList.toggle('hidden', isDozer);
+  if (dozerWrap) dozerWrap.classList.toggle('hidden', !isDozer);
   const numNxt = $('btn-num-nxt');
   if (numNxt) numNxt.disabled = true;
 
@@ -673,7 +724,9 @@ function goToOpAuth() {
   // Bypassing login credentials screen completely!
   // Directly submit using operator's name saved on device.
   const savedName = localStorage.getItem('hemm_operator_name') || 'Unknown Operator';
-  const designation = equipType === 'Excavator' ? 'Excavator Operator' : 'Dumper Operator';
+  const designation = equipType === 'Excavator'
+    ? 'Excavator Operator'
+    : (equipType === 'Dozer' ? 'Dozer Operator' : 'Dumper Operator');
   opAuthData = {
     auth: 'authorized',
     name: savedName,
@@ -970,9 +1023,10 @@ function sendWA() {
   msg += '🔢 *डोर नं / Door #:* ' + r.tipper_no + '\n\n';
 
   if (r.problems.length > 0) {
+    const waFeatures = getFeatureListForEquip(r.equip_type || equipType);
     msg += '⚙️ *समस्याएँ / Issues:*\n';
     r.problems.forEach(p => {
-      const feat = DGMS.find(f => f.h === p);
+      const feat = waFeatures.find(f => f.h === p);
       const ico = feat ? feat.i : '⚠️';
       const eng = feat ? feat.e : p;
       msg += ico + ' ' + p + ' (' + eng + ')\n';
@@ -1030,6 +1084,12 @@ function resetAll() {
 
   const disp = $('t-disp');
   if (disp) { disp.textContent = '—'; disp.classList.remove('has'); }
+  const dozerInp = $('dozer-num-inp');
+  if (dozerInp) dozerInp.value = '';
+  const numpad = $('numpad-grid');
+  const dozerWrap = $('dozer-num-wrap');
+  if (numpad) numpad.classList.remove('hidden');
+  if (dozerWrap) dozerWrap.classList.add('hidden');
   const nxtNum = $('btn-num-nxt');
   if (nxtNum) nxtNum.disabled = true;
 

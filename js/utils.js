@@ -23,11 +23,13 @@ function sanitizeText(str, maxLen) {
 }
 
 function isValidTipperNo(no) {
-  return typeof no === 'string' && /^[0-9]{1,5}$/.test(no);
+  return typeof no === 'string' && /^[a-zA-Z0-9.-]{1,15}$/.test(no.trim());
 }
 
 function isValidMachine(m) {
-  return MACHINES.some(mach => mach.id === m);
+  return MACHINES.some(mach => mach.id === m) ||
+    (typeof MACHINES_EXCAVATOR !== 'undefined' && MACHINES_EXCAVATOR.some(mach => mach.id === m)) ||
+    (typeof MACHINES_DOZER !== 'undefined' && MACHINES_DOZER.some(mach => mach.id === m));
 }
 
 function isValidDOB(ddmmyyyy) {

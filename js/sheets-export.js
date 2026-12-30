@@ -77,10 +77,13 @@ async function appendReportToSheet(reportIdOrReport, report) {
       finalId = reportIdOrReport.id || reportIdOrReport.firebaseKey || '';
     }
 
-    const isExcavator = (finalReport.equip_type || finalReport.equipType || 'Dumper') === 'Excavator';
+    const eqType = finalReport.equip_type || finalReport.equipType || 'Dumper';
+    const targetSheetName = eqType === 'Excavator'
+      ? 'Excavator Reports'
+      : (eqType === 'Dozer' ? 'Dozer Reports' : 'HEMM Reports');
     payload = {
       mode: 'append',
-      sheetName: isExcavator ? 'Excavator Reports' : 'HEMM Reports',
+      sheetName: targetSheetName,
       firebaseKey: finalId,
       report: _formatReportForSheet(finalReport),
     };
@@ -382,9 +385,10 @@ async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
       const url = APPS_SCRIPT_URL + '?action=check' +
         '&equipType=' + encodeURIComponent(equipType || 'Dumper') +
         '&machine=' + encodeURIComponent(machine || '') +
-        '&doorNo=' + encodeURIComponent(doorNo || '');
+        '&doorNo=' + encodeURIComponent(doorNo || '') +
+        '&_t=' + Date.now();
 
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
 
@@ -408,7 +412,6 @@ async function checkMachineStatusFromSheet(equipType, machine, doorNo) {
         .select('created_at')
         .ilike('machine', cleanMach)
         .ilike('tipper_no', cleanDoor)
-        .is('archived_at', null)
         .order('created_at', { ascending: false })
         .limit(1);
 

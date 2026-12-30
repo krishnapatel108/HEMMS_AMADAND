@@ -104,6 +104,14 @@
           </span>
           <span class="equip-chk">✓</span>
         </button>
+        <button class="equip-btn" id="equip-dozer" onclick="selectEquipType('Dozer')">
+          <span class="equip-ico">🚜</span>
+          <span class="equip-info">
+            <span class="equip-name">DOZER</span>
+            <span class="equip-sub">डोजर / बुलडोजर</span>
+          </span>
+          <span class="equip-chk">✓</span>
+        </button>
       </div>
 
       <div class="nav-row">
@@ -149,8 +157,15 @@
       <p class="q-e">ENTER DOOR / TIPPER NUMBER</p>
       
       <div class="t-disp" id="t-disp" aria-live="polite">—</div>
+
+      <div id="dozer-num-wrap" class="auth-card hidden" style="margin-bottom: 8px;">
+        <div class="auth-field">
+          <label for="dozer-num-inp">MACHINE NUMBER / मशीन नंबर (e.g. DO45, DO12)</label>
+          <input class="auth-inp" id="dozer-num-inp" type="text" maxlength="15" placeholder="जैसे: DO45, DO12" autocomplete="off" style="text-transform: uppercase; letter-spacing: 2px;" oninput="onDozerNumInput()">
+        </div>
+      </div>
       
-      <div class="numpad">
+      <div class="numpad" id="numpad-grid">
         <button class="nk" onclick="np(1)">1</button>
         <button class="nk" onclick="np(2)">2</button>
         <button class="nk" onclick="np(3)">3</button>
@@ -221,7 +236,7 @@
       <div class="voice-box">
         <label for="note-ta" class="v-lbl">🎤 कोई और समस्या? बोलें या लिखें (Optional):</label>
         <div class="v-row">
-          <textarea class="note-ta" id="note-ta" placeholder="जैसे: इंजन में असामान्य आवाज़, तेल रिसाव आदि..." maxlength="300" rows="2"></textarea>
+          <textarea class="note-ta" id="note-ta" placeholder="जैसे: इंजन में असामान्य आवाज़, तेल रिसाव आदि..." maxlength="300" rows="2" oninput="chkP()"></textarea>
           <button id="mic-btn" class="mic-btn" onclick="toggleMic()" aria-label="Voice Input">
             🎤<br><span style="font-size: 9px; font-family: var(--b);">बोलें</span>
           </button>
